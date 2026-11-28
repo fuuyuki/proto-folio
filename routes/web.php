@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseCategoryController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductCategoryController;
@@ -20,8 +22,14 @@ Route::get('pay/{invoice:number}', PaymentController::class)
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::inertia('expenses', 'expenses/Index')->name('expenses.index');
     Route::inertia('documents', 'documents/Index')->name('documents.index');
+
+    Route::resource('expenses', ExpenseController::class)->except(['show']);
+    Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'downloadReceipt'])->name('expenses.receipt');
+
+    Route::resource('expense-categories', ExpenseCategoryController::class)
+        ->parameters(['expense-categories' => 'expenseCategory'])
+        ->except(['show']);
 
     Route::resource('invoices', InvoiceController::class);
     Route::patch('invoices/{invoice}/progress', [InvoiceController::class, 'updateProgress'])

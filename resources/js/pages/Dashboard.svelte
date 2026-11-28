@@ -25,6 +25,7 @@
     import { Button } from '@/components/ui/button';
     import { formatMoney } from '@/lib/currency';
     import { dashboard } from '@/routes';
+    import { index as expensesIndex } from '@/routes/expenses';
     import { create, index, show } from '@/routes/invoices';
     import type { InvoiceStatus } from '@/types';
 
@@ -47,6 +48,14 @@
             overdue_total: number;
             overdue_count: number;
         };
+    };
+
+    type CashSummary = {
+        invoices: number;
+        sales: number;
+        total: number;
+        expenses: number;
+        net: number;
     };
 
     type CounterSummary = {
@@ -109,6 +118,7 @@
         range,
         ranges,
         summary,
+        cash,
         counter,
         lowStock,
         trend,
@@ -122,6 +132,7 @@
         range: string;
         ranges: RangeOption[];
         summary: Summary;
+        cash: CashSummary;
         counter: CounterSummary;
         lowStock: { has_data: boolean; items: LowStockItem[] };
         trend: TrendPoint[];
@@ -338,6 +349,72 @@
             </p>
         </section>
     </div>
+
+    <section class="rounded-xl border border-border bg-card p-5">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div class="space-y-0.5">
+                <h2 class="text-sm font-semibold">Cash profit</h2>
+                <p class="text-xs text-muted-foreground">
+                    Paid invoices + completed counter sales − expenses.
+                </p>
+            </div>
+            <Link
+                href={expensesIndex().url}
+                class="text-sm font-medium text-brand-indigo-deep hover:underline"
+            >
+                View expenses
+            </Link>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div class="space-y-1">
+                <p
+                    class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                    Cash in
+                </p>
+                <p class="font-mono text-2xl font-semibold">
+                    {formatMoney(cash.total)}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Invoices {formatMoney(cash.invoices)} · Counter
+                    {formatMoney(cash.sales)}
+                </p>
+            </div>
+
+            <div class="space-y-1">
+                <p
+                    class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                    Expenses
+                </p>
+                <p class="font-mono text-2xl font-semibold">
+                    {formatMoney(cash.expenses)}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Paid expenses in this period.
+                </p>
+            </div>
+
+            <div class="space-y-1">
+                <p
+                    class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                    Net profit
+                </p>
+                <p
+                    class="font-mono text-2xl font-semibold {cash.net < 0
+                        ? 'text-discount'
+                        : 'text-status-paid'}"
+                >
+                    {formatMoney(cash.net)}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Cash basis, after expenses.
+                </p>
+            </div>
+        </div>
+    </section>
 
     <section class="rounded-xl border border-border bg-card p-5">
         <div class="mb-4 flex flex-wrap items-end justify-between gap-2">

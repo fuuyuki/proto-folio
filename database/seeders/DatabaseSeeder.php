@@ -23,5 +23,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(PosDefaultsSeeder::class);
+        $this->call(ExpenseCategorySeeder::class);
     }
 }

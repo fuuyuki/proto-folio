@@ -332,3 +332,42 @@ test('a missing model file returns not found', function () {
 
     $this->get(route('invoices.model', $invoice))->assertNotFound();
 });
+
+test('marking an invoice paid records and clears the cash date', function () {
+    $customer = Customer::factory()->create();
+    $product = Product::factory()->create();
+    $invoice = Invoice::factory()->create([
+        'customer_id' => $customer->id,
+        'status' => InvoiceStatus::Draft,
+    ]);
+
+    $payload = [
+        'customer_id' => $customer->id,
+        'status' => InvoiceStatus::Paid->value,
+        'issue_date' => today()->toDateString(),
+        'due_date' => today()->addDay()->toDateString(),
+        'discount_type' => 'none',
+        'discount_value' => 0,
+        'notes' => null,
+        'items' => [
+            [
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'unit_price' => 100,
+                'tax_rate' => 0,
+            ],
+        ],
+    ];
+
+    $this->put(route('invoices.update', $invoice), $payload)
+        ->assertRedirect(route('invoices.show', $invoice));
+
+    expect($invoice->refresh()->paid_at)->not->toBeNull();
+
+    $this->put(route('invoices.update', $invoice), [
+        ...$payload,
+        'status' => InvoiceStatus::Sent->value,
+    ])->assertRedirect(route('invoices.show', $invoice));
+
+    expect($invoice->refresh()->paid_at)->toBeNull();
+});

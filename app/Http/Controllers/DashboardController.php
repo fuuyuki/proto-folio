@@ -51,6 +51,7 @@ class DashboardController extends Controller
             'range' => $range,
             'ranges' => $this->ranges(),
             'summary' => $this->summary($from, $to),
+            'cash' => $this->cash($from, $to),
             'counter' => $this->counter(),
             'lowStock' => $this->lowStock(),
             'trend' => $this->trend($range),
@@ -133,6 +134,46 @@ class DashboardController extends Controller
                 'overdue_total' => (float) ($overdue['total'] ?? 0),
                 'overdue_count' => (int) ($overdue['count'] ?? 0),
             ],
+        ];
+    }
+
+    /**
+     * Cash-basis result: paid invoices plus completed counter sales, less
+     * recorded expenses.
+     *
+     * @return array{invoices: float, sales: float, total: float, expenses: float, net: float}
+     */
+    private function cash(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+
+        $paidInvoices = (float) DB::table('invoices')
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereNotNull('paid_at')
+            ->whereDate('paid_at', '>=', $fromDate)
+            ->whereDate('paid_at', '<=', $toDate)
+            ->sum('total_amount');
+
+        $sales = (float) DB::table('sales')
+            ->where('status', SaleStatus::Completed->value)
+            ->whereDate('completed_at', '>=', $fromDate)
+            ->whereDate('completed_at', '<=', $toDate)
+            ->sum('total');
+
+        $expenses = (float) DB::table('expenses')
+            ->whereDate('expense_date', '>=', $fromDate)
+            ->whereDate('expense_date', '<=', $toDate)
+            ->sum('amount');
+
+        $total = $paidInvoices + $sales;
+
+        return [
+            'invoices' => round($paidInvoices, 2),
+            'sales' => round($sales, 2),
+            'total' => round($total, 2),
+            'expenses' => round($expenses, 2),
+            'net' => round($total - $expenses, 2),
         ];
     }
 

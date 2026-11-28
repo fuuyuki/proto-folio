@@ -75,6 +75,10 @@ class InvoiceController extends Controller
 
         unset($data['items'], $data['discount_type'], $data['discount_value']);
 
+        if ($data['status'] === InvoiceStatus::Paid->value) {
+            $data['paid_at'] = now();
+        }
+
         $invoice = DB::transaction(function () use ($data, $items, $generateNumber, $discountType, $discountValue): Invoice {
             $invoice = Invoice::create([
                 ...$data,
@@ -174,6 +178,12 @@ class InvoiceController extends Controller
         $discountValue = (float) ($data['discount_value'] ?? 0);
 
         unset($data['items'], $data['discount_type'], $data['discount_value']);
+
+        if ($data['status'] === InvoiceStatus::Paid->value) {
+            $data['paid_at'] = $invoice->paid_at ?? now();
+        } else {
+            $data['paid_at'] = null;
+        }
 
         DB::transaction(function () use ($invoice, $data, $items, $discountType, $discountValue): void {
             $invoice->update([

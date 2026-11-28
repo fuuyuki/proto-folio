@@ -125,6 +125,7 @@ export type Invoice = {
     customer_id: number;
     number: string;
     status: InvoiceStatus;
+    paid_at: string | null;
     order_status: OrderStatus;
     order_status_label: string;
     fulfillment: 'pickup' | 'shipment' | null;
@@ -188,4 +189,38 @@ export type Paginated<T> = {
     total: number;
     prev_page_url: string | null;
     next_page_url: string | null;
+};
+
+export type ExpenseCategoryOption = {
+    id: number;
+    name: string;
+    is_active: boolean;
+    sort_order: number;
+    expenses_count?: number;
+};
+
+export type PaymentMethodOption = {
+    id: number;
+    name: string;
+};
+
+export type Expense = {
+    id: number;
+    expense_category_id: number | null;
+    payment_method_id: number | null;
+    user_id: number | null;
+    expense_date: string;
+    vendor: string | null;
+    description: string;
+    amount: string;
+    tax_amount: string;
+    reference: string | null;
+    notes: string | null;
+    receipt_name: string | null;
+    receipt_mime: string | null;
+    receipt_size: number | null;
+    category?: { id: number; name: string } | null;
+    payment_method?: { id: number; name: string } | null;
+    created_at: string;
+    updated_at: string;
 };

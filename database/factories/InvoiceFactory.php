@@ -47,6 +47,7 @@ class InvoiceFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => InvoiceStatus::Paid,
+            'paid_at' => now(),
         ]);
     }
 

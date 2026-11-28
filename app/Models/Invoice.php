@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $number
  * @property string|null $idempotency_key
  * @property InvoiceStatus $status
+ * @property Carbon|null $paid_at
  * @property OrderStatus $order_status
  * @property string|null $fulfillment
  * @property string|null $model_path
@@ -39,7 +40,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['customer_id', 'number', 'idempotency_key', 'status', 'order_status', 'fulfillment', 'model_path', 'model_name', 'model_mime', 'model_size', 'issue_date', 'due_date', 'subtotal', 'discount_type', 'discount_value', 'discount_amount', 'tax_amount', 'total_amount', 'notes'])]
+#[Fillable(['customer_id', 'number', 'idempotency_key', 'status', 'paid_at', 'order_status', 'fulfillment', 'model_path', 'model_name', 'model_mime', 'model_size', 'issue_date', 'due_date', 'subtotal', 'discount_type', 'discount_value', 'discount_amount', 'tax_amount', 'total_amount', 'notes'])]
 class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
@@ -80,10 +81,11 @@ class Invoice extends Model
     {
         return [
             'status' => InvoiceStatus::class,
+            'paid_at' => 'datetime',
             'order_status' => OrderStatus::class,
             'model_size' => 'integer',
-            'issue_date' => 'date',
-            'due_date' => 'date',
+            'issue_date' => 'date:Y-m-d',
+            'due_date' => 'date:Y-m-d',
             'subtotal' => 'decimal:2',
             'discount_type' => DiscountType::class,
             'discount_value' => 'decimal:2',

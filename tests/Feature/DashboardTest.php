@@ -7,6 +7,8 @@ use App\Enums\SaleStatus;
 use App\Enums\ShiftStatus;
 use App\Models\Currency;
 use App\Models\Customer;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\PaymentMethod;
@@ -200,5 +202,64 @@ test('the dashboard lists products at or below their reorder point', function ()
             ->where('lowStock.items.0.sku', 'SKU-SUGAR')
             ->where('lowStock.items.0.quantity', fn ($value) => (float) $value === 2.0)
             ->where('lowStock.items.0.reorder_point', fn ($value) => (float) $value === 5.0),
+        );
+});
+
+test('the dashboard reports cash-basis profit after expenses', function () {
+    $this->actingAs(User::factory()->create());
+    $this->seed(PosDefaultsSeeder::class);
+
+    $customer = Customer::factory()->create();
+    Invoice::factory()->paid()->create([
+        'customer_id' => $customer->id,
+        'issue_date' => today(),
+        'subtotal' => 100,
+        'tax_amount' => 0,
+        'total_amount' => 100,
+        'paid_at' => today(),
+    ]);
+
+    Invoice::factory()->create([
+        'customer_id' => $customer->id,
+        'status' => InvoiceStatus::Sent,
+        'issue_date' => today(),
+        'total_amount' => 999,
+    ]);
+
+    $location = Location::query()->firstOrFail();
+    $currency = Currency::query()->where('code', 'IDR')->firstOrFail();
+
+    Sale::query()->create([
+        'number' => 'SALE-CASH-1',
+        'location_id' => $location->id,
+        'currency_id' => $currency->id,
+        'status' => SaleStatus::Completed,
+        'total' => 50,
+        'paid_total' => 50,
+        'completed_at' => today()->addHours(10),
+    ]);
+
+    $category = ExpenseCategory::factory()->create();
+
+    Expense::factory()->create([
+        'expense_category_id' => $category->id,
+        'expense_date' => today(),
+        'amount' => 30,
+    ]);
+
+    Expense::factory()->create([
+        'expense_category_id' => $category->id,
+        'expense_date' => today()->subDays(40),
+        'amount' => 999,
+    ]);
+
+    $this->get(route('dashboard', ['range' => '7d']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('cash.invoices', fn ($value) => (float) $value === 100.0)
+            ->where('cash.sales', fn ($value) => (float) $value === 50.0)
+            ->where('cash.total', fn ($value) => (float) $value === 150.0)
+            ->where('cash.expenses', fn ($value) => (float) $value === 30.0)
+            ->where('cash.net', fn ($value) => (float) $value === 120.0)
         );
 });
